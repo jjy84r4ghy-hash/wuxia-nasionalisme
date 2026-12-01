@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《The Seven Lost Scrolls》七卷天书 — Wuxia Historical RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Atmospheric Layers -->
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+  <div class="mist-overlay" aria-hidden="true"></div>
+  <div id="speed-lines" class="speed-lines" aria-hidden="true"></div>
+  <div id="slash-fx" class="slash-fx" aria-hidden="true"></div>
+  <div id="transition-curtain" class="transition-curtain"></div>
+
+  <!-- Persistent Floating HUD -->
+  <header id="hud-bar" class="hud-bar hidden">
+    <div class="hud-left">
+      <button id="btn-home-map" class="hud-btn" title="Return to Jianghu Map">
+        <span>🗺</span> <span class="hud-label">Jianghu Map</span>
+      </button>
+      <span id="hud-location" class="hud-location">Qinghe Valley</span>
+    </div>
+    <div class="hud-right">
+      <span id="audio-mood" class="audio-mood">♪ Silent</span>
+      <button id="btn-audio-toggle" class="hud-btn" aria-label="Toggle Music">🔊</button>
+      <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Audio Volume" />
+    </div>
+  </header>
+
+  <!-- SCREEN 1: TITLE GATE -->
+  <section id="screen-title" class="screen active">
+    <div class="title-bg" id="title-bg-art"></div>
+    <div class="title-vignette"></div>
+    <div class="title-content">
+      <div class="seal-stamp">天书</div>
+      <p class="title-subtitle-cn">七卷天书 · 江湖寻道录</p>
+      <h1 class="game-title">The Seven Lost Scrolls</h1>
+      <p class="title-tagline">
+        Seven forgotten realms. Seven chronicles of awakening.<br />
+        One blade forged in ash and remembrance.
+      </p>
+      <div class="title-actions">
+        <button id="btn-enter-journey" class="btn-wuxia primary">
+          <span>ENTER JOURNEY</span>
+        </button>
+        <button id="btn-continue-journey" class="btn-wuxia secondary hidden">
+          <span>CONTINUE JOURNEY (<span id="saved-count">0</span>/7)</span>
+        </button>
+      </div>
+      <p class="audio-hint">Click to awaken traditional Guzheng, Dizi &amp; Erhu soundtrack</p>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: PROLOGUE CINEMATIC -->
+  <section id="screen-prologue" class="screen">
+    <div id="prologue-backdrop" class="cinematic-backdrop"></div>
+    <div id="fire-flicker" class="fire-flicker hidden"></div>
+    <div class="prologue-stage">
+      <div id="prologue-portrait" class="cinematic-portrait"></div>
+      <div id="prologue-year-card" class="year-card hidden">
+        <span class="cn-dec">十年之后</span>
+        <h2>Years later…</h2>
+        <p>The boy who survived the ashes now walks the Jianghu alone.</p>
+      </div>
+      <div id="prologue-dialogue-box" class="dialogue-box clickable-dialogue" title="Click to advance">
+        <div class="dialogue-header">
+          <span id="prologue-speaker" class="speaker-name">Narrator</span>
+          <span id="prologue-step-indicator" class="step-indicator">1 / 6</span>
+        </div>
+        <p id="prologue-text" class="dialogue-text"></p>
+        <div class="dialogue-controls">
+          <button id="btn-skip-prologue" class="btn-text">Skip Prologue →</button>
+          <button id="btn-prologue-next" class="btn-wuxia small">Continue ▸</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: JIANGHU WORLD MAP -->
+  <section id="screen-map" class="screen">
+    <div class="map-container">
+      <div class="map-header">
+        <div>
+          <p class="eyebrow">JIANGHU PILGRIMAGE · 江湖行旅</p>
+          <h2 class="section-title">Path of the Seven Lost Scrolls</h2>
+          <p class="map-desc">
+            Master all seven ancient scrolls of <strong>Bab 2: Kebangkitan Nasionalisme</strong> to unseal the path to Crimson Peak and confront Lord Xue Ming.
+          </p>
+        </div>
+        <div class="progress-panel">
+          <div class="progress-stats">
+            <span>Scrolls Mastered</span>
+            <strong id="map-progress-text">0 / 7</strong>
+          </div>
+          <div class="progress-track">
+            <div id="map-progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="map-utility-btns">
+            <button id="btn-replay-prologue" class="btn-ghost">↺ Replay Prologue</button>
+            <button id="btn-reset-progress" class="btn-ghost danger">✕ Reset Progress</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 7 Chapters Grid -->
+      <div id="chapters-grid" class="chapters-grid"></div>
+
+      <!-- Final Boss Destination Banner -->
+      <div id="boss-gate-card" class="boss-gate-card locked">
+        <div class="boss-gate-info">
+          <span class="boss-badge" id="boss-gate-badge">🔒 SEALED REALM</span>
+          <h3>Final Confrontation: Crimson Peak — Lord Xue Ming (血冥尊主)</h3>
+          <p id="boss-gate-desc">Complete all 7 scrolls to break the Blood Seal and avenge Qinghe Village.</p>
+        </div>
+        <button id="btn-enter-boss" class="btn-wuxia crimson" disabled>
+          <span>Confront the Villain</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: CHAPTER STORY + SCROLL STUDY CHAMBER -->
+  <section id="screen-chapter" class="screen">
+    <div id="chapter-hero-banner" class="chapter-hero-banner">
+      <div id="chapter-scene-art" class="chapter-scene-art"></div>
+      <div class="chapter-hero-overlay">
+        <span id="chapter-loc-cn" class="loc-cn">竹林村</span>
+        <h2 id="chapter-loc-title">Chapter 1: Bamboo Forest Village</h2>
+        <p id="chapter-subtopic-badge" class="subtopic-badge">2.1 Maksud Nasionalisme</p>
+      </div>
+    </div>
+
+    <div class="chapter-body">
+      <div class="chapter-tabs">
+        <button id="tab-story" class="tab-btn active">🎭 Story Scene</button>
+        <button id="tab-scroll" class="tab-btn">📜 Ancient Scroll Notes</button>
+        <button id="tab-trial" class="tab-btn">⚔ Scroll Trial (Kuiz)</button>
+      </div>
+
+      <!-- TAB 1: VISUAL NOVEL STORY SCENE -->
+      <div id="panel-story" class="chapter-panel active">
+        <div class="vn-stage">
+          <div class="vn-portraits">
+            <div id="vn-left-char" class="vn-char left"></div>
+            <div id="vn-right-char" class="vn-char right"></div>
+          </div>
+          <div id="vn-dialogue-box" class="dialogue-box vn-dialogue clickable-dialogue" title="Click to advance">
+            <div class="dialogue-header">
+              <span id="vn-speaker" class="speaker-name">Shen Moyan</span>
+              <span id="vn-counter" class="step-indicator">1 / 3</span>
+            </div>
+            <p id="vn-text" class="dialogue-text"></p>
+            <div class="dialogue-controls">
+              <button id="btn-vn-skip" class="btn-text">Open Scroll Directly →</button>
+              <button id="btn-vn-next" class="btn-wuxia small">Next ▸</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ANCIENT SCROLL STUDY NOTES -->
+      <div id="panel-scroll" class="chapter-panel">
+        <div class="scroll-toolbar">
+          <div class="scroll-read-progress">
+            <span>Scroll Reading Progress:</span>
+            <strong id="scroll-read-pct">0%</strong>
+            <div class="mini-bar"><div id="scroll-read-fill"></div></div>
+          </div>
+          <div class="scroll-controls">
+            <button id="btn-expand-all" class="btn-ghost dark">Expand All Cards</button>
+            <button id="btn-collapse-all" class="btn-ghost dark">Collapse All</button>
+          </div>
+        </div>
+
+        <article class="ancient-scroll">
+          <div class="scroll-roller top"></div>
+          <div class="scroll-paper">
+            <div class="scroll-header">
+              <span class="scroll-seal" id="scroll-seal-num">卷一</span>
+              <h3 id="scroll-title">2.1 Maksud Nasionalisme</h3>
+              <p id="scroll-quote" class="scroll-quote"></p>
+            </div>
+            <div id="scroll-content" class="scroll-content"></div>
+            <div class="scroll-footer">
+              <div class="scroll-actions-row">
+                <button id="btn-go-trial" class="btn-wuxia secondary dark-text">
+                  <span>⚔ Test Comprehension (Kuiz)</span>
+                </button>
+                <button id="btn-complete-chapter" class="btn-wuxia primary">
+                  <span id="complete-btn-label">Seal Scroll &amp; Complete Chapter</span>
+                </button>
+              </div>
+              <p id="chapter-status-note" class="status-note"></p>
+            </div>
+          </div>
+          <div class="scroll-roller bottom"></div>
+        </article>
+      </div>
+
+      <!-- TAB 3: CHAPTER COMPREHENSION TRIAL -->
+      <div id="panel-trial" class="chapter-panel">
+        <div class="trial-card">
+          <div class="trial-header">
+            <span class="eyebrow">SCROLL COMPREHENSION TRIAL · 试炼</span>
+            <h3 id="trial-title">Uji Pemahaman Bab</h3>
+            <p>Jawab soalan berdasarkan nota dalam gulungan ini untuk mengasah ilmu pedang anda.</p>
+          </div>
+          <div id="trial-body" class="trial-body"></div>
+          <div id="trial-result" class="trial-result hidden"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: SPECIAL EMOTIONAL SCENE (END OF CHAPTER 7) -->
+  <section id="screen-emotional" class="screen">
+    <div id="emotional-backdrop" class="cinematic-backdrop"></div>
+    <div class="emotional-vignette"></div>
+    <div class="emotional-stage">
+      <div class="vn-portraits emotional-portraits">
+        <div id="emo-hero" class="vn-char left"></div>
+        <div id="emo-companion" class="vn-char right"></div>
+      </div>
+      <div id="emo-dialogue-box" class="dialogue-box emotional-box clickable-dialogue" title="Click to advance">
+        <div class="dialogue-header">
+          <span id="emo-speaker" class="speaker-name">Lin Qingxuan</span>
+          <span id="emo-counter" class="step-indicator">1 / 4</span>
+        </div>
+        <p id="emo-text" class="dialogue-text"></p>
+        <div class="dialogue-controls">
+          <span class="emo-hint">Blood Moon Valley · Perpisahan</span>
+          <button id="btn-emo-next" class="btn-wuxia crimson small">Continue ▸</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: FINAL BOSS BATTLE -->
+  <section id="screen-boss" class="screen">
+    <div id="boss-backdrop" class="cinematic-backdrop boss-bg"></div>
+
+    <div id="flashback-overlay" class="flashback-overlay hidden">
+      <div id="flashback-bg" class="flashback-bg"></div>
+      <div class="flashback-inner">
+        <span class="cn-dec">往事如烟</span>
+        <h3>Memory of the Burning Village</h3>
+        <p>"Remember the fire, boy? A weak clan deserves only ash..."</p>
+      </div>
+    </div>
+
+    <!-- Pre-Battle Confrontation Dialogue -->
+    <div id="boss-intro-stage" class="boss-intro-stage">
+      <div class="vn-portraits">
+        <div id="boss-intro-hero" class="vn-char left"></div>
+        <div id="boss-intro-villain" class="vn-char right"></div>
+      </div>
+      <div id="boss-intro-box" class="dialogue-box clickable-dialogue" title="Click to advance">
+        <div class="dialogue-header">
+          <span id="boss-intro-speaker" class="speaker-name">Lord Xue Ming</span>
+          <span id="boss-intro-counter" class="step-indicator">1 / 5</span>
+        </div>
+        <p id="boss-intro-text" class="dialogue-text"></p>
+        <div class="dialogue-controls">
+          <span class="emo-hint">Crimson Peak · 决战前夕</span>
+          <button id="btn-boss-intro-next" class="btn-wuxia crimson small">Continue ▸</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Combat Arena -->
+    <div id="boss-combat-stage" class="boss-combat-stage hidden">
+      <div class="combat-hud">
+        <div class="fighter-bar hero-bar">
+          <div class="fighter-meta">
+            <strong>Shen Moyan (沈墨言)</strong>
+            <span id="hero-hp-text">100 / 100 HP</span>
+          </div>
+          <div class="hp-track"><div id="hero-hp-fill" class="hp-fill hero"></div></div>
+        </div>
+        <div class="vs-emblem">决战</div>
+        <div class="fighter-bar villain-bar">
+          <div class="fighter-meta">
+            <strong>Lord Xue Ming (血冥尊主)</strong>
+            <span id="villain-hp-text">140 / 140 HP</span>
+          </div>
+          <div class="hp-track"><div id="villain-hp-fill" class="hp-fill villain"></div></div>
+        </div>
+      </div>
+
+      <div id="combat-arena" class="combat-arena">
+        <div class="combatant-slot left-slot">
+          <div id="hero-dmg-float" class="dmg-float"></div>
+          <div id="combat-hero-wrap" class="combatant hero-side"></div>
+        </div>
+        <div id="combat-banner" class="combat-banner">Draw Your Blade!</div>
+        <div class="combatant-slot right-slot">
+          <div id="villain-dmg-float" class="dmg-float"></div>
+          <div id="combat-villain-wrap" class="combatant villain-side"></div>
+        </div>
+      </div>
+
+      <div class="combat-question-panel">
+        <div class="combat-q-header">
+          <span id="combat-q-tag" class="q-tag">Scroll Technique · Bab 2</span>
+          <span id="combat-log" class="combat-log">Answer accurately to unleash a sword strike!</span>
+        </div>
+        <h3 id="combat-question" class="combat-question"></h3>
+        <div id="combat-options" class="combat-options"></div>
+      </div>
+    </div>
+
+    <!-- Defeat / Retry Modal -->
+    <div id="boss-defeat-stage" class="ending-stage hidden">
+      <div class="ending-card">
+        <span class="cn-dec">剑折未亡</span>
+        <h2>Struck Down Under the Blood Moon</h2>
+        <p>Lord Xue Ming's crimson blade overwhelms your guard. Yet the wisdom of the seven scrolls still burns within you.</p>
+        <div class="ending-actions">
+          <button id="btn-retry-boss" class="btn-wuxia crimson">Rise Again &amp; Fight</button>
+          <button id="btn-defeat-map" class="btn-wuxia secondary">Return to Jianghu Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Cinematic Ending -->
+    <div id="boss-victory-stage" class="ending-stage hidden">
+      <div class="ending-card victory">
+        <div id="victory-portraits" class="victory-portraits"></div>
+        <span class="cn-dec">大仇得报 · 山河无恙</span>
+        <h2>Dawn Breaks Over Qinghe Valley</h2>
+        <div id="victory-story" class="victory-story">
+          <p>
+            With the final strike of the <em>Seven Scrolls Heavenly Slash</em>, Lord Xue Ming's dark blade shatters into pale embers. The blood moon fades behind drifting morning clouds.
+          </p>
+          <p>
+            Shen Moyan plants his sword into the scorched earth and bows deeply toward the distant bamboo hills—honoring every soul lost in the fire so long ago.
+          </p>
+          <p>
+            Footsteps echo along the ridge. Through the mist, Lin Qingxuan walks toward him, tears no longer of dread, but of quiet relief. <em>"You kept your promise,"</em> she whispers. <em>"Now you no longer have to walk in the shadows alone."</em>
+          </p>
+        </div>
+        <div class="ending-badge">✦ Master of All Seven Scrolls — Bab 2: Kebangkitan Nasionalisme ✦</div>
+        <div class="ending-actions">
+          <button id="btn-replay-boss-win" class="btn-wuxia crimson">⚔ Replay Boss Battle</button>
+          <button id="btn-victory-map" class="btn-wuxia primary">🗺 Revisit Scrolls</button>
+          <button id="btn-restart-all" class="btn-wuxia secondary">↺ Restart Entire Story</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Confirmation Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modal-title">Reset Journey Progress?</h3>
+      <p id="modal-message">This will erase all completed scrolls and seal the Blood Moon Peak again. Are you sure?</p>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn-ghost">Cancel</button>
+        <button id="modal-confirm" class="btn-wuxia crimson small">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
