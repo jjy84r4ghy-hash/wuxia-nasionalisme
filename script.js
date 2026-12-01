@@ -2276,3 +2276,45 @@ function initApp() {
 }
 
 document.addEventListener('DOMContentLoaded', initApp);
+/* === AUTO-BUANG LATAR PUTIH WATAK (TAMPAL DI BAWAH SEKALI SCRIPT.JS) === */
+function autoRemoveWhiteBg(imgEl) {
+  if (!imgEl || imgEl.dataset.bgCleaned) return;
+  const run = () => {
+    try {
+      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      if (!w || !h) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imgEl, 0, 0);
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const visited = new Uint8Array(w * h);
+      const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+
+      while (stack.length) {
+        const idx = stack.pop();
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        const p = idx * 4;
+        if (d[p] > 238 && d[p + 1] > 238 && d[p + 2] > 238) {
+          d[p + 3] = 0;
+          const x = idx % w, y = (idx / w) | 0;
+          if (x > 0) stack.push(idx - 1);
+          if (x < w - 1) stack.push(idx + 1);
+          if (y > 0) stack.push(idx - w);
+          if (y < h - 1) stack.push(idx + w);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      imgEl.dataset.bgCleaned = '1';
+      imgEl.src = canvas.toDataURL('image/png');
+    } catch (_) {}
+  };
+  if (imgEl.complete) run();
+  else imgEl.addEventListener('load', run, { once: true });
+}
+
+new MutationObserver(() => {
+  document.querySelectorAll('img.char-sprite').forEach(autoRemoveWhiteBg);
+}).observe(document.body, { childList: true, subtree: true });
